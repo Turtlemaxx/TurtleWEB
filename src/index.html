@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Turtle</title>
+  <meta name="description" content="Turtle. Backend - Web Development.">
+  <meta name="theme-color" content="#050506">
+  <meta property="og:title" content="Turtle">
+  <meta property="og:description" content="Backend - Web Development.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&family=Unbounded:wght@400..900&display=swap">
+  <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+  <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
+  <link rel="stylesheet" href="css/style.css">
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" integrity="sha384-g4NTh/Iv5PPU4xPyhEWqPcwtNXOvdaDI8LLnyYfyNZOjKJeYQyjzQ9X5275eBjpt" crossorigin="anonymous" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" integrity="sha384-Z3REaz79l2IaAZqJsSABtTbhjgOUYyV3p90XNnAPCSHg3EMTz1fouunq9WZRtj3d" crossorigin="anonymous" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js" integrity="sha384-B2WBjDzEjJpYvhmi2UyEn7rektqkf5suS6sNoyyrf0EBAwBHdkiXxIlU0V5Ru2ed" crossorigin="anonymous" defer></script>
+  <script type="module" src="js/main.js"></script>
+</head>
+<body class="is-loading">
+
+  <!-- Layer 0: WebGL stage (glass shell, grid hall, screens) -->
+  <canvas id="stage" aria-hidden="true"></canvas>
+
+  <!-- Loader -->
+  <div id="loader" aria-live="polite">
+    <svg class="bp" id="bp" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+    <div class="loader-center">
+      <p class="loader-msg mono" id="loaderMsg">Building the shell</p>
+      <p class="loader-pct" id="loaderPct">000</p>
+    </div>
+  </div>
+
+  <!-- Navigation -->
+  <header class="nav" id="nav">
+    <a class="brand" href="#top" data-scroll aria-label="Turtle, back to top">
+      <span class="brand-word">TURTLE</span>
+      <span class="pop" data-pop="seal"><i class="ph-fill ph-seal-check"></i></span>
+    </a>
+    <nav class="nav-links" aria-label="Primary">
+      <a href="https://script.turties.xyz/blog.html" data-go data-pop-host>
+        <span class="pop" data-pop="rss"><i class="ph-fill ph-rss-simple"></i></span><span class="scr">Blogpost</span>
+      </a>
+      <a href="https://github.com/Turtlemaxx" data-go data-pop-host title="Check out my other Projects...">
+        <span class="pop" data-pop="github"><i class="ph-fill ph-github-logo"></i></span><span class="scr">Projects</span>
+      </a>
+      <a href="https://script.turties.xyz/compiler.html" data-go data-pop-host>
+        <span class="pop" data-pop="code"><i class="ph-fill ph-code"></i></span><span class="scr">LuaObfuscator</span>
+      </a>
+    </nav>
+    <div class="nav-right">
+      <button class="sound-toggle" id="soundToggle" type="button" aria-pressed="false" aria-label="Toggle sound">
+        <span></span><span></span><span></span><span></span>
+      </button>
+      <a class="btn btn-pill" href="#contact" data-scroll>Contact</a>
+    </div>
+  </header>
+
+  <!-- HUD: section index (left) -->
+  <aside class="hud hud-index" aria-label="Sections">
+    <ol id="hudIndex">
+      <li><a href="#top" data-scroll><span class="tick"></span><span class="lbl">Top</span></a></li>
+      <li><a href="#hardened" data-scroll><span class="tick"></span><span class="lbl">Luau</span></a></li>
+      <li><a href="#work" data-scroll><span class="tick"></span><span class="lbl">Work</span></a></li>
+      <li><a href="#contact" data-scroll><span class="tick"></span><span class="lbl">Contact</span></a></li>
+    </ol>
+    <div class="ruler" aria-hidden="true"></div>
+  </aside>
+
+  <!-- HUD: quaternion gizmo (right) -->
+  <aside class="hud hud-gizmo" aria-label="Shell rotation">
+    <div class="hud-row"><span class="hud-label">Shell Quaternion</span></div>
+    <div class="quat mono" id="quat"><span>.00</span><span>.00</span><span>.00</span><span>1.0</span></div>
+    <canvas id="gizmo" width="200" height="200" aria-hidden="true"></canvas>
+    <button class="hud-btn mono" id="resetQuat" type="button">Reset Quaternion</button>
+  </aside>
+
+  <!-- HUD: live glass material (bottom left) -->
+  <aside class="hud hud-material" id="hudMaterial" aria-label="Shell material controls">
+    <button class="hud-row hud-toggle" id="matToggle" type="button" aria-expanded="true">
+      <span class="hud-label">Shell Material</span><i class="ph ph-caret-down"></i>
+    </button>
+    <div class="mat-body" id="matBody">
+      <label class="mat"><span>IOR</span><input type="range" min="1" max="2.33" step="0.01" value="1.5" data-mat="ior"><output>1.50</output></label>
+      <label class="mat"><span>Dispersion</span><input type="range" min="0" max="10" step="0.1" value="4" data-mat="dispersion"><output>4.0</output></label>
+      <label class="mat"><span>Thickness</span><input type="range" min="0" max="3" step="0.01" value="0.9" data-mat="thickness"><output>0.90</output></label>
+      <label class="mat"><span>Roughness</span><input type="range" min="0" max="0.6" step="0.01" value="0.04" data-mat="roughness"><output>0.04</output></label>
+      <label class="mat"><span>Iridescence</span><input type="range" min="0" max="1" step="0.01" value="0.35" data-mat="iridescence"><output>0.35</output></label>
+    </div>
+  </aside>
+
+  <main id="main">
+
+    <!-- HERO -->
+    <section id="top" class="hero" data-section="0">
+      <h1 class="sr-only">Turtle</h1>
+      <button class="verified" id="verified" type="button" aria-label="Verified" data-pop-host>
+        <span class="pop" data-pop="seal"><i class="ph-fill ph-seal-check"></i></span>
+      </button>
+
+      <div class="hero-foot">
+        <span class="hero-line" aria-hidden="true"></span>
+        <ul class="socials" aria-label="Socials">
+          <li><a href="https://github.com/Turtlemaxx" target="_blank" rel="noopener" data-sound data-pop-host data-cursor="Open" aria-label="GitHub">
+            <span class="pop" data-pop="github"><i class="ph-fill ph-github-logo"></i></span></a></li>
+          <li><button type="button" data-copy="turtie@tuta.io" data-pop-host data-cursor="Copy" aria-label="Copy email">
+            <span class="pop" data-pop="mail"><i class="ph-fill ph-envelope-simple"></i></span></button></li>
+          <li><button type="button" data-copy="pastebjn" data-pop-host data-cursor="Copy" aria-label="Copy Discord username">
+            <span class="pop" data-pop="discord"><i class="ph-fill ph-discord-logo"></i></span></button></li>
+          <li><a href="https://t.me/Turtlemaxxer" target="_blank" rel="noopener" data-sound data-pop-host data-cursor="Open" aria-label="Telegram">
+            <span class="pop" data-pop="telegram"><i class="ph-fill ph-telegram-logo"></i></span></a></li>
+        </ul>
+        <p class="hero-sub mono">Backend - Web Development</p>
+      </div>
+
+    </section>
+
+    <!-- HARDENEDLUAU (pinned: the shell hardens one layer at a time) -->
+    <section id="hardened" class="hardened" data-section="1">
+      <div class="hardened-inner">
+        <h2 class="hl-title">Hardened<span>LUAU</span></h2>
+        <p class="hl-desc">My own Luau obfuscator, built from what I know and Claude Code. Seven layers of encryption, running fully in your browser.</p>
+        <div class="hl-layers" aria-hidden="true">
+          <div class="hl-segs" id="segs"></div>
+          <div class="hl-meta mono"><span id="layerLabel">Unprotected</span><span id="layerCount">0 / 7</span></div>
+        </div>
+        <div class="hl-cta">
+          <a class="btn btn-solid" href="https://script.turties.xyz/compiler.html" data-go data-pop-host>
+            <span class="pop" data-pop="code"><i class="ph-fill ph-code"></i></span>Open LuaObfuscator
+          </a>
+          <p class="hl-note mono">Big scripts can use a lot of RAM.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- WORK (pinned 3D carousel) -->
+    <section id="work" class="work" data-section="2">
+      <div class="work-inner">
+        <h2 class="work-heading">Work</h2>
+        <div class="work-meta" id="workMeta">
+          <p class="work-date mono" id="workDate">2026 03</p>
+          <h3 class="work-title" id="workTitle">Turtlestrap</h3>
+          <p class="work-desc" id="workDesc">Roblox Bootloader in Rust for Insane Performance</p>
+          <div class="work-tags" id="workTags"></div>
+          <a class="work-link" id="workLink" href="https://github.com/Turtlemaxx/Turtlestrap" target="_blank" rel="noopener" data-sound data-pop-host>
+            <span class="pop" data-pop="github"><i class="ph-fill ph-github-logo"></i></span>View on GitHub
+          </a>
+        </div>
+        <div class="work-count mono" aria-hidden="true"><span id="workIdx">1</span><span class="sep"></span><span>2</span></div>
+        <a class="work-more" href="https://github.com/Turtlemaxx" target="_blank" rel="noopener" data-sound>Check out my other Projects...<i class="ph ph-arrow-up-right"></i></a>
+      </div>
+    </section>
+
+    <!-- CONTACT -->
+    <section id="contact" class="contact" data-section="3">
+      <h2 class="contact-title">Say hi.</h2>
+      <ul class="rows">
+        <li><a class="row" href="https://github.com/Turtlemaxx" target="_blank" rel="noopener" data-sound data-pop-host data-cursor="Open">
+          <span class="row-fill" aria-hidden="true"></span>
+          <span class="pop row-ico" data-pop="github"><i class="ph-fill ph-github-logo"></i></span>
+          <span class="row-k mono">GitHub</span><span class="row-v">Turtlemaxx</span><span class="row-a mono">Open<i class="ph ph-arrow-up-right"></i></span></a></li>
+        <li><button class="row" type="button" data-copy="turtie@tuta.io" data-pop-host data-cursor="Copy">
+          <span class="row-fill" aria-hidden="true"></span>
+          <span class="pop row-ico" data-pop="mail"><i class="ph-fill ph-envelope-simple"></i></span>
+          <span class="row-k mono">Email</span><span class="row-v">turtie@tuta.io</span><span class="row-a mono">Copy<i class="ph ph-copy"></i></span></button></li>
+        <li><button class="row" type="button" data-copy="pastebjn" data-pop-host data-cursor="Copy">
+          <span class="row-fill" aria-hidden="true"></span>
+          <span class="pop row-ico" data-pop="discord"><i class="ph-fill ph-discord-logo"></i></span>
+          <span class="row-k mono">Discord</span><span class="row-v">pastebjn</span><span class="row-a mono">Copy<i class="ph ph-copy"></i></span></button></li>
+        <li><a class="row" href="https://t.me/Turtlemaxxer" target="_blank" rel="noopener" data-sound data-pop-host data-cursor="Open">
+          <span class="row-fill" aria-hidden="true"></span>
+          <span class="pop row-ico" data-pop="telegram"><i class="ph-fill ph-telegram-logo"></i></span>
+          <span class="row-k mono">Telegram</span><span class="row-v">@Turtlemaxxer</span><span class="row-a mono">Open<i class="ph ph-arrow-up-right"></i></span></a></li>
+      </ul>
+
+      <footer class="foot">
+        <nav class="foot-links" aria-label="Footer">
+          <a href="https://script.turties.xyz/blog.html" data-go data-pop-host><span class="pop" data-pop="rss"><i class="ph-fill ph-rss-simple"></i></span>Blogpost</a>
+          <a href="https://github.com/Turtlemaxx" target="_blank" rel="noopener" data-sound data-pop-host><span class="pop" data-pop="github"><i class="ph-fill ph-github-logo"></i></span>Projects</a>
+          <a href="https://script.turties.xyz/compiler.html" data-go data-pop-host><span class="pop" data-pop="code"><i class="ph-fill ph-code"></i></span>LuaObfuscator</a>
+        </nav>
+        <p class="mono foot-copy">Turtle, 2026</p>
+      </footer>
+    </section>
+  </main>
+
+  <!-- Layer 2: overlay WebGL for pop-out 3D icons -->
+  <canvas id="pop" aria-hidden="true"></canvas>
+
+  <div class="cursor" id="cursor" aria-hidden="true">
+    <div class="cursor-ring"></div>
+    <div class="cursor-dot"></div>
+    <div class="cursor-label mono" id="cursorLabel"></div>
+    <div class="cursor-xy mono" id="cursorXY"></div>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite"><i class="ph-fill ph-check-circle"></i><span>Copied Text</span><span class="toast-v mono" id="toastV"></span></div>
+  <div class="grain" aria-hidden="true"></div>
+</body>
+</html>
